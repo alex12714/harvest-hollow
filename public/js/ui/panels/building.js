@@ -82,11 +82,13 @@ export const buildingPanel = {
     if (!ruleSeen()) markRuleSeen();
     const toast = (text, o) => ctx.ui?.toast?.(text, o);     // the Undo line of a feed / keep change
     const head = h('div.pn-bhead');
+    // the Compost Bin's meter has a row of its own above its queue (Fertilizer from L10, Compost from L25)
+    const meter = h('div.pn-slots.pn-meter', { hidden: true });
     const slots = h('div.pn-slots', { role: 'list', 'aria-label': t('farm.bld.queue') });
     const duet = h('div.pn-duetbox', { 'aria-live': 'polite' });
     const recipes = h('div.pn-recipes', { role: 'list' });
     const later = h('div.pn-later-row');
-    body.append(head, slots, duet, recipes, later);
+    body.append(head, meter, slots, duet, recipes, later);
     const view = () => buildingView(ctx.store.state, id, ctx.now());
     const hurryLabels = [];
     let duetT = 0;
@@ -141,7 +143,9 @@ export const buildingPanel = {
       lockHead();                        // the height it has on screen now, before its words change (QA r1 P-10)
       const h2 = headLines(v, ctx.now());
       const collect = v.tray > 0 || (v.collector && v.collector.batches > 0)
-        ? kit.button({ label: v.collector ? t('farm.bld.emptyBin', { n: v.collector.batches * v.collector.out }) : t('farm.bld.collect', { n: v.trayUnits }),
+        // the bin's finished Fertilizer comes out with its Compost in one tap: "Collect n" counts both, not "Empty the bin (0)"
+        ? kit.button({ label: v.collector && !v.tray ? t('farm.bld.emptyBin', { n: v.collector.batches * v.collector.out })
+          : t('farm.bld.collect', { n: v.trayUnits + (v.collector ? v.collector.batches * v.collector.out : 0) }),
           glyph: 'check', cls: 'btn--sun pn-collect', ...lazy(() => I.collectTray(id)), data: { collect: id } })
         : null;
       // the idle line's rules sentence: said on the first visit, then one tap away (the ⓘ toggles it)
@@ -175,14 +179,19 @@ export const buildingPanel = {
 
     function renderSlots(v) {
       slots.replaceChildren();
+      meter.replaceChildren();
       hurryLabels.length = 0;
+      meter.hidden = !v.collector;
+      slots.hidden = false;
       if (v.collector) {
         const c = v.collector;
-        slots.append(h('div.pn-collector', bar(c.points / c.every, `${fmt(c.points)} / ${fmt(c.every)}`, 'pn-go'),
+        meter.append(h('div.pn-collector', bar(c.points / c.every, `${fmt(c.points)} / ${fmt(c.every)}`, 'pn-go'),
           h('div.pn-collector-batches', ...Array.from({ length: c.max }, (_, i) => h(`span.pn-batch${i < c.batches ? '.full' : ''}`,
             icon(c.item, { size: 40 }), h('small', `×${c.out}`))))));
-        listRole(slots);                 // a collector's meter is not a list of slots (QA r1 P-19 sibling)
-        return;
+        // the bin's queue and its Buy-a-slot card open with its first recipe (Fertilizer, L10): before that a slot is a
+        // trap the rules refuse (upgradeSlot LOCKED). The meter used to end the row here, so the bin never showed its
+        // queue or sold its 2nd and 3rd slots at any level.
+        if (!v.queue.length && v.recipes.every((r) => r.locked)) { slots.hidden = true; return; }
       }
       // the queue row is as tall empty as it is busy: the first Make never moves under the second tap (QA r1 P-10:
       // it jumped 63-102 px when the strip turned into slot cards); the slots' height depends on the Hurry button

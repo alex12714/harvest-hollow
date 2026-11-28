@@ -465,6 +465,7 @@ body.motion-reduced .pn-slot.pn-holding, body.motion-reduced .pn-slot.dragging {
 @keyframes pn-twinkle { 0%, 100% { opacity: .2; transform: scale(.6); } 50% { opacity: 1; transform: scale(1.15); } }
 
 .pn-collector { width: 100%; display: flex; flex-direction: column; gap: 10px; }
+.pn-slots[hidden] { display: none; }
 .pn-collector-batches { display: flex; gap: 10px; }
 .pn-batch { display: flex; flex-direction: column; align-items: center; padding: 6px 10px; border-radius: var(--r-m);
   background: rgba(255, 255, 255, .4); box-shadow: inset 0 0 0 2px rgba(138, 82, 36, .3); font: 700 .8125rem/1 var(--font-ui); color: var(--ink-700); }
