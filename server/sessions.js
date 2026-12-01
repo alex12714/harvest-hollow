@@ -354,20 +354,14 @@ export class Sessions {
     return { realNow: typeof c.real === 'function' ? c.real() : c.now(), rate: typeof c.rate === 'function' ? c.rate() : null };
   }
 
-  /** The farm's owner (the first farmer, p1: the creator in multi and world mode), or null on an empty farm. */
-  ownerPid() { return Object.keys(this.state.players).sort()[0] ?? null; }
-
   /**
-   * The owner sets the farm's game speed (protocol SPEEDS; the parser already refused anything else). Everyone on the
-   * farm, visitors too, hears the new clock; anyone else is answered the unchanged clock with code OWNER_ONLY.
+   * A farmer on the farm sets its game speed (protocol SPEEDS; the parser already refused anything else). Everyone on
+   * the farm, visitors too, hears the new clock. Any farmer may change it, not only the owner (bug 2026-12-01: the
+   * partner already in the game was refused with OWNER_ONLY); visitors never reach here (router.js visitorFrame).
    * Returns true when the speed changed (the caller re-arms the system timer).
    */
   setSpeed(conn, speed) {
     if (!conn.pid || typeof this.clock.setSpeed !== 'function') return false;
-    if (conn.pid !== this.ownerPid()) {
-      this.send(conn, { t: MSG.CLOCK, ...this.clockFacts(), serverNow: this.clock.now(), code: 'OWNER_ONLY' });
-      return false;
-    }
     if (this.clock.speed === speed) {
       this.send(conn, { t: MSG.CLOCK, ...this.clockFacts(), serverNow: this.clock.now(), by: conn.pid });
       return false;

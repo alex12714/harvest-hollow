@@ -1,14 +1,14 @@
 // The farm's game speed (OnFire): how fast game time runs on this farm (crops, animals, workshops, the sky, the
-// calendar). One clock per farm on the server (server/clock.js); only the farm's owner (its first farmer, p1: the
-// creator) may change it, and everyone on the farm, visitors too, runs at the speed the server says.
+// calendar). One clock per farm on the server (server/clock.js); any farmer on the farm may change it (visitors may
+// not), and everyone on the farm, visitors too, runs at the speed the server says.
 //
 //   const speed = createGameSpeed({ clock, send, me, players })
 //   speed.welcome(w)          a welcome: seed the real-time estimate and take the farm's rate
 //   speed.clockFrame(m)       a `clock` frame: the new rate (or, with code OWNER_ONLY, the unchanged one)
 //   speed.speed()             the current speed (1 = real time)
 //   speed.owner()             the owner's pid, or null
-//   speed.canSet()            this farmer is the owner
-//   speed.set(v)              ask the server (one of SPEEDS; ignored when not the owner or already that speed)
+//   speed.canSet()            this tab is a farmer on the farm (not a visitor)
+//   speed.set(v)              ask the server (one of SPEEDS; ignored for a visitor or when already that speed)
 //   speed.on(fn({ speed, by, refused })) -> off
 import { MSG, SPEEDS } from '../../../shared/net/protocol.js';
 
@@ -47,7 +47,7 @@ export function createGameSpeed({ clock, send, me, state, perf = () => performan
     },
     speed: () => clock.speed,
     owner: () => ownerOf(state()),
-    canSet: () => Boolean(me()) && me() === ownerOf(state()),
+    canSet: () => Boolean(me()),              // any farmer on the farm (not a visitor), not only the owner
     set(v) {
       if (!SPEEDS.includes(v) || !api.canSet() || v === clock.speed) return false;
       send({ t: MSG.SPEED, speed: v });

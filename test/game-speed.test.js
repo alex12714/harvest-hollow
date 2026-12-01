@@ -1,5 +1,5 @@
 // OnFire game speed: the farm's clock runs at the owner's speed (server/clock.js), the client maps its real-time
-// estimate to the same game time (shared/net/clock.js), the scheduler waits real ms, and only the owner may change it.
+// estimate to the same game time (shared/net/clock.js), the scheduler waits real ms, and any farmer on the farm may change it.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { ServerClock, SPEEDS, cleanRate, gameAt, realAt } from '../server/clock.js';
@@ -138,16 +138,17 @@ test('Scheduler: a system action due in game ms fires after game/speed real ms',
   } finally { sch.stop(); }
 });
 
-test('client: only the owner may ask; the clock frame updates the rate and tells listeners', () => {
+test('client: any farmer may ask, a visitor may not; the clock frame updates the rate and tells listeners', () => {
   const sent = [];
   const clock = new ClockSync();
-  let me = 'p2';
+  let me = null;                                  // a visitor
   const state = { players: { p2: {}, p1: {} } };
   const sp = createGameSpeed({ clock, send: (m) => sent.push(m), me: () => me, state: () => state, perf: () => 0 });
   assert.equal(ownerOf(state), 'p1');
   assert.equal(sp.canSet(), false);
   assert.equal(sp.set(2), false);
-  me = 'p1';
+  me = 'p2';                                      // the partner, not the owner (bug 2026-12-01)
+  assert.equal(sp.canSet(), true);
   assert.equal(sp.set(1), false, 'already 1x');
   assert.equal(sp.set(3), false, 'not a speed');
   assert.equal(sp.set(2), true);
@@ -168,7 +169,7 @@ test('every speed has words in English and Bulgarian', () => {
     'settings.speed.changed']) { assert.ok(en[k], k); assert.ok(bg[k], k); }
 });
 
-test('server: the owner sets the speed, everyone hears it, the partner is refused, game time runs faster, it persists', async () => {
+test('server: either farmer sets the speed, everyone hears it, game time runs faster, it persists', async () => {
   const s = await testServer({ keep: true });
   let dataDir = s.dataDir;
   let s2 = null;
@@ -179,15 +180,16 @@ test('server: the owner sets the speed, everyone hears it, the partner is refuse
     assert.ok(Number.isSafeInteger(wa.realNow));
     assert.ok(Number.isSafeInteger(wb.realNow));
 
-    // the partner cannot: only they hear the unchanged clock
-    b.send({ t: 'speed', speed: 4 });
-    const refused = await b.next((m) => m.t === 'clock');
-    assert.equal(refused.code, 'OWNER_ONLY');
-    assert.equal(refused.rate, null);
-    await sleep(100);
-    assert.equal(a.msgs.some((m) => m.t === 'clock'), false, 'nothing reached the owner');
+    // the partner (not the owner) can: both hear it
+    b.send({ t: 'speed', speed: 2 });
+    const pa = await a.next((m) => m.t === 'clock');
+    const pb = await b.next((m) => m.t === 'clock');
+    assert.equal(pa.code, undefined);
+    assert.equal(pa.rate.speed, 2);
+    assert.deepEqual(pb.rate, pa.rate);
+    assert.equal(pa.by, 'p2');
 
-    // the owner can: both hear it
+    // the owner can too: both hear it
     a.send({ t: 'speed', speed: 4 });
     const ca = await a.next((m) => m.t === 'clock');
     const cb = await b.next((m) => m.t === 'clock');
