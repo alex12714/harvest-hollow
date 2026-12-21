@@ -187,7 +187,7 @@ export function createHarnessUi(S, opts = {}) {
   /** A touch screen: the keyboard comes with the player's tap, never by itself (ux-phone#6). */
   const touch = () => Boolean(win.matchMedia?.('(pointer: coarse)')?.matches);
   /** The privacy note's helper section: this site's page in multi mode, the repo's PRIVACY.md for a self-hosted farm. */
-  const privacyHref = () => (scope.multi ? `${url(PRIVACY_PATH)}#${lang() === 'bg' ? 'bg' : 'en'}-helper` : `${PRIVACY_MD_URL}#the-in-game-helper`);
+  const privacyHref = () => (scope.multi ? `${url(PRIVACY_PATH)}#${lang() === 'en' ? 'en' : lang()}-helper` : `${PRIVACY_MD_URL}#the-in-game-helper`);
   const players = () => store.state?.players ?? {};
   const nameOf = (pid) => (pid && players()[pid] && typeof players()[pid].name === 'string' ? players()[pid].name : null);
   const changed = () => { events.emit('change'); renderDock(); };
@@ -797,7 +797,7 @@ export function createHarnessUi(S, opts = {}) {
     st.busy.start = true;
     st.draft = prompt;
     flash(null);
-    const r = await api.start({ prompt, provider: prov.id, model: prov.id === prefs.provider ? prefs.model : null, lang: lang() });
+    const r = await api.start({ prompt, provider: prov.id, model: prov.id === prefs.provider ? prefs.model : null, lang: lang() === 'bg' ? 'bg' : 'en' });   // the helper writes English and Bulgarian (server/agent): Russian reads the English
     st.busy.start = false;
     if (r.ok && r.data?.job) {
       st.draft = '';

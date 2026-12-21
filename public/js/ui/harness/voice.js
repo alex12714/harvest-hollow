@@ -9,7 +9,7 @@
 //     why: null | 'insecure' | 'missing'    onError codes: 'blocked' (no microphone permission) | 'silence' | 'network' | 'other'
 //   createReader({ win }) -> { supported, speaking, speak(text, lang, { onEnd }), stop() }
 
-export const LOCALE = Object.freeze({ en: 'en-US', bg: 'bg-BG' });
+export const LOCALE = Object.freeze({ en: 'en-US', bg: 'bg-BG', ru: 'ru-RU' });
 
 const ERRORS = { 'not-allowed': 'blocked', 'service-not-allowed': 'blocked', 'audio-capture': 'blocked', 'no-speech': 'silence', network: 'network' };
 

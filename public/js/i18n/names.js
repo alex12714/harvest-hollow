@@ -18,6 +18,8 @@
 //                                             things' Bulgarian entries, merged over bg/names.js; English comes from the
 //                                             installed defs (the English index is rebuilt)
 //
+// Russian (i18n/ru/names.js) has no articles but counts by plural category: { name, g, pl, few (after 2-4), count
+// (after 5+), acc? (accusative, the defObj form), one?, unit?: [after 1, after 2-4, after 5+] with gen (the noun after it) }.
 // Entry shape in i18n/bg/names.js (lane B), keyed by content id ('family:id' overrides an id shared by families):
 //   { name: 'Морков', g: 'm', pl: 'моркови', count: 'моркова', def: 'морковът', defObj: 'моркова', plDef: 'морковите',
 //     short?: 'Морков', lc?: 'морков', proper?: true (keeps its capital in a sentence),
@@ -26,8 +28,8 @@ import { lang, data, registerData, setRefRenderer, touchTwin } from './core.js';
 import { fmtNum } from './core.js';
 import { CONTENT, PLACEABLES, itemOf, pluralOf, lookup } from '../../../shared/content/index.js';
 
-registerData('names', () => import('./bg/names.js'));
-registerData('text', () => import('./bg/text.js'));
+registerData('names', () => import('./bg/names.js'), () => import('./ru/names.js'));
+registerData('text', () => import('./bg/text.js'), () => import('./ru/text.js'));
 
 /** The English def for an id: placeables first, then items, then any family that has it. */
 const enIndex = new Map();
@@ -51,23 +53,37 @@ const enName = (id, family) => {
 };
 
 let modNames = {};
-/** A farm's mod things' Bulgarian entries (Harness Hollow); the English index follows the installed content. */
+/** A farm's mod things' entries per language ({ bg, ru }); the English index follows the installed content. */
 export function setNameOverlay(overlay = {}) {
-  modNames = overlay && overlay.bg && typeof overlay.bg === 'object' ? { ...overlay.bg } : {};
+  modNames = {};
+  for (const [l, v] of Object.entries(overlay || {})) if (v && typeof v === 'object') modNames[l] = { ...v };
   enIndex.clear();
 }
 
-/** The Bulgarian entry for an id (or null: English is shown). */
+/** The entry for an id in the language in effect (or null: English is shown). */
 export function entry(id, family) {
-  if (lang() !== 'bg') return null;
-  if (typeof id === 'string' && Object.hasOwn(modNames, id)) return modNames[id];
+  const l = lang();
+  if (l === 'en') return null;
+  const mods = modNames[l];
+  if (mods && typeof id === 'string' && Object.hasOwn(mods, id)) return mods[id];
   const tbl = data('names');
   if (!tbl) return null;
   const n = tbl.names ?? tbl;
   return (family && n[`${family}:${id}`]) || n[id] || null;
 }
 
-const lowerFirst = (s) => (s ? s[0].toLocaleLowerCase('bg') + s.slice(1) : s);
+const lowerFirst = (s) => (s ? s[0].toLocaleLowerCase(lang()) + s.slice(1) : s);
+
+// Russian counts by plural category: 1 / 21 морковь, 2-4 морковки (few), 5+ морковок (count); a mass noun's unit
+// word has the same three forms (['сноп', 'снопа', 'снопов']) and the noun follows in the genitive (gen)
+const ruRules = new Intl.PluralRules('ru');
+const ruIdx = (n) => ({ one: 0, few: 1 })[ruRules.select(Number(n) || 0)] ?? 2;
+function ruNoun(e, n, id, family) {
+  const i = ruIdx(n);
+  if (Array.isArray(e.unit)) return `${e.unit[i] ?? e.unit.at(-1)} ${e.gen ?? name(id, { form: 'lc', family })}`;
+  if (i === 0) return e.one ?? name(id, { form: 'lc', family });
+  return (i === 1 ? e.few : e.count) ?? e.count ?? e.pl ?? name(id, { form: 'lc', family });
+}
 
 /** A content name in the asked form (see the header). */
 export function name(id, { form = 'label', family } = {}) {
@@ -84,14 +100,14 @@ export function name(id, { form = 'label', family } = {}) {
     case 'pl': return e.pl ?? lc;
     case 'count': return e.count ?? e.pl ?? lc;
     case 'def': return e.def ?? lc;
-    case 'defObj': return e.defObj ?? e.def ?? lc;
+    case 'defObj': return e.defObj ?? e.acc ?? e.def ?? lc;
     case 'plDef': return e.plDef ?? (e.unit ? e.def : e.pl) ?? lc;   // a mass noun: "пшеницата"
     case 'cap': return e.name;
     default: return e.name;
   }
 }
 
-/** The Bulgarian gender of a content name ('m' | 'f' | 'n' | 'pl'), or null. */
+/** The grammatical gender of a content name in the language in effect ('m' | 'f' | 'n' | 'pl'), or null. */
 export function gender(id, family) {
   const e = entry(id, family);
   return e ? e.g ?? null : null;
@@ -106,9 +122,10 @@ export function qty(id, n, { family, form } = {}) {
   const e = entry(id, family);
   if (form === 'chip') return `${e ? name(id, { form: 'lc', family }) : enName(id, family)} ×${fmtNum(v)}`;
   if (!e) {
-    if (lang() === 'bg') return `${enName(id, family)} ×${fmtNum(v)}`;
+    if (lang() !== 'en') return `${enName(id, family)} ×${fmtNum(v)}`;
     return `${fmtNum(v)} ${pluralOf(enName(id, family), v)}`;
   }
+  if (lang() === 'ru') return `${fmtNum(v)} ${ruNoun(e, v, id, family)}`;
   const one = v === 1;
   if (Array.isArray(e.unit)) return `${fmtNum(v)} ${one ? e.unit[0] : e.unit[1] ?? e.unit[0]} ${name(id, { form: 'lc', family })}`;
   if (one) return `1 ${e.one ?? name(id, { form: 'lc', family })}`;
@@ -129,6 +146,7 @@ setRefRenderer((ref, form) => {
       // the noun alone as it follows this count ("моркова" / "Carrots"), for a sentence that prints the number itself
       const e = entry(ref.$qty, ref.family);
       if (!e) return pluralOf(enName(ref.$qty, ref.family), ref.n);
+      if (lang() === 'ru') return ruNoun(e, ref.n, ref.$qty, ref.family);
       if (Array.isArray(e.unit)) return `${ref.n === 1 ? e.unit[0] : e.unit[1] ?? e.unit[0]} ${name(ref.$qty, { form: 'lc', family: ref.family })}`;
       return ref.n === 1 ? e.one ?? name(ref.$qty, { form: 'lc', family: ref.family }) : e.g === 'm' ? e.count ?? e.pl : e.pl ?? e.name;
     }
@@ -142,7 +160,7 @@ setRefRenderer((ref, form) => {
  * lanes B and C) when it has one, else the English value the caller already holds. `field` may be a path ('letter.body').
  */
 export function ctext(family, id, field, english) {
-  if (lang() !== 'bg') return english;
+  if (lang() === 'en') return english;
   if (field === 'desc' || field === 'name') {
     const e = entry(id, family);
     if (e && e[field] !== undefined) {

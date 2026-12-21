@@ -1288,7 +1288,7 @@ export function bootShare({ el, p = null, p0 = null }) {
 function lineAt(share) {
   const pct = $('boot-pct');
   const bar = $('boot-prog');
-  if (pct) pct.textContent = ` ${Math.round(share * 100)}${lang() === 'bg' ? ' %' : '%'}`;
+  if (pct) pct.textContent = ` ${Math.round(share * 100)}${lang() !== 'en' ? ' %' : '%'}`;
   if (bar) bar.style.width = `${(share * 100).toFixed(1)}%`;
 }
 /** The HUD's own pictures (icons, portraits) loaded, or 1.5 s gone: the HUD never comes in as empty circles. */
@@ -1411,7 +1411,7 @@ if (typeof document !== 'undefined') {
     const href = String(mf?.getAttribute('href') ?? '');
     if (!mf || href.startsWith('data:')) return;
     if (pagePath(href).startsWith('/f/')) mf.setAttribute('href', farmManifestHref(href, l));
-    else mf.setAttribute('href', baseUrl(l === 'bg' ? '/manifest.bg.webmanifest' : '/manifest.webmanifest'));
+    else mf.setAttribute('href', baseUrl(l === 'bg' || l === 'ru' ? `/manifest.${l}.webmanifest` : '/manifest.webmanifest'));
   });
   onLang(() => {
     const b = $('boot');

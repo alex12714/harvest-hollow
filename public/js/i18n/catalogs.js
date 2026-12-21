@@ -30,44 +30,44 @@ import feat from './en/feat.js';
 import boot from './en/boot.js';
 import world from './en/world.js';
 
-/** [area, English catalog, Bulgarian loader] in load order. */
+/** [area, English catalog, Bulgarian loader, Russian loader] in load order. */
 export const AREAS = [
   // lane A: core and shell
-  ['core', core, () => import('./bg/core.js')],
-  ['shell', shell, () => import('./bg/shell.js')],
-  ['hud', hud, () => import('./bg/hud.js')],
-  ['toolbar', toolbar, () => import('./bg/toolbar.js')],
-  ['toasts', toasts, () => import('./bg/toasts.js')],
-  ['moments', moments, () => import('./bg/moments.js')],
-  ['settings', settings, () => import('./bg/settings.js')],
-  ['social', social, () => import('./bg/social.js')],
-  ['game', game, () => import('./bg/game.js')],
-  ['multi', multi, () => import('./bg/multi.js')],
+  ['core', core, () => import('./bg/core.js'), () => import('./ru/core.js')],
+  ['shell', shell, () => import('./bg/shell.js'), () => import('./ru/shell.js')],
+  ['hud', hud, () => import('./bg/hud.js'), () => import('./ru/hud.js')],
+  ['toolbar', toolbar, () => import('./bg/toolbar.js'), () => import('./ru/toolbar.js')],
+  ['toasts', toasts, () => import('./bg/toasts.js'), () => import('./ru/toasts.js')],
+  ['moments', moments, () => import('./bg/moments.js'), () => import('./ru/moments.js')],
+  ['settings', settings, () => import('./bg/settings.js'), () => import('./ru/settings.js')],
+  ['social', social, () => import('./bg/social.js'), () => import('./ru/social.js')],
+  ['game', game, () => import('./bg/game.js'), () => import('./ru/game.js')],
+  ['multi', multi, () => import('./bg/multi.js'), () => import('./ru/multi.js')],
   // lane B: league and weekly panels (the content names table is i18n/bg/names.js)
-  ['league', league, () => import('./bg/league.js')],
-  ['weekly', weekly, () => import('./bg/weekly.js')],
+  ['league', league, () => import('./bg/league.js'), () => import('./ru/league.js')],
+  ['weekly', weekly, () => import('./bg/weekly.js'), () => import('./ru/weekly.js')],
   // lane C: feed, Journal, goals and quests
-  ['feed', feed, () => import('./bg/feed.js')],
-  ['goals', goals, () => import('./bg/goals.js')],
+  ['feed', feed, () => import('./bg/feed.js'), () => import('./ru/feed.js')],
+  ['goals', goals, () => import('./bg/goals.js'), () => import('./ru/goals.js')],
   // lane D: economy, collect and home panels
-  ['market', market, () => import('./bg/market.js')],
-  ['farm', farm, () => import('./bg/farm.js')],
-  ['collect', collect, () => import('./bg/collect.js')],
-  ['home', home, () => import('./bg/home.js')],
+  ['market', market, () => import('./bg/market.js'), () => import('./ru/market.js')],
+  ['farm', farm, () => import('./bg/farm.js'), () => import('./ru/farm.js')],
+  ['collect', collect, () => import('./bg/collect.js'), () => import('./ru/collect.js')],
+  ['home', home, () => import('./bg/home.js'), () => import('./ru/home.js')],
   // multi-farm hosting: the keys (a lost device's way back), privacy, and the landing page's words (also the game's
   // ideas card and star card). 'keep' and 'front' are also registered on their own (i18n/keep.js, i18n/front.js) by
   // the modules the landing page shares: register() keeps the first.
-  ['keep', keep, () => import('./bg/keep.js')],
-  ['privacy', privacy, () => import('./bg/privacy.js')],
-  ['front', front, () => import('./bg/front.js')],
+  ['keep', keep, () => import('./bg/keep.js'), () => import('./ru/keep.js')],
+  ['privacy', privacy, () => import('./bg/privacy.js'), () => import('./ru/privacy.js')],
+  ['front', front, () => import('./bg/front.js'), () => import('./ru/front.js')],
   // release 1.0 (docs/agent-briefs/release-scope.md §3 step 0): one new area per lane, so no two lanes share a
   // catalog. dock: ui-shell; cheer: life-feel; feat: features; boot: infra (harvey keeps 'harness', infra 'front').
-  ['dock', dock, () => import('./bg/dock.js')],
-  ['cheer', cheer, () => import('./bg/cheer.js')],
-  ['feat', feat, () => import('./bg/feat.js')],
-  ['boot', boot, () => import('./bg/boot.js')],
+  ['dock', dock, () => import('./bg/dock.js'), () => import('./ru/dock.js')],
+  ['cheer', cheer, () => import('./bg/cheer.js'), () => import('./ru/cheer.js')],
+  ['feat', feat, () => import('./bg/feat.js'), () => import('./ru/feat.js')],
+  ['boot', boot, () => import('./bg/boot.js'), () => import('./ru/boot.js')],
   // OnFire world layer (public/js/world/): neighbours, visits, the call's launch page
-  ['world', world, () => import('./bg/world.js')],
+  ['world', world, () => import('./bg/world.js'), () => import('./ru/world.js')],
 ];
 
 /**
@@ -76,8 +76,8 @@ export const AREAS = [
  * ui/harness/boot.js only when the farm's server offers the helper).
  */
 export const LAZY_AREAS = [
-  ['harness', () => import('./en/harness.js'), () => import('./bg/harness.js')],
+  ['harness', () => import('./en/harness.js'), () => import('./bg/harness.js'), () => import('./ru/harness.js')],
 ];
 
-/** Every area with its English catalog loaded: [area, en, () => import(bg)] (tests and tools). */
-export const allAreas = async () => [...AREAS, ...await Promise.all(LAZY_AREAS.map(async ([a, en, bg]) => [a, (await en()).default, bg]))];
+/** Every area with its English catalog loaded: [area, en, () => import(bg), () => import(ru)] (tests and tools). */
+export const allAreas = async () => [...AREAS, ...await Promise.all(LAZY_AREAS.map(async ([a, en, ...rest]) => [a, (await en()).default, ...rest]))];

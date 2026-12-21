@@ -135,7 +135,7 @@ function goldenLine(n, noun) {
 function oddsBox(v, sp) {
   return h('div.br-odds', { role: 'list', 'aria-label': t('home.breed.oddsAria') },
     ...v.odds.map((c) => h('div.br-odd', { role: 'listitem' }, coatSwatch(c.id, { size: 34 }),
-      h('span', h('b', coatName(c.id)), h('small', `${fmtDec(c.bp / 100, 2)}${lang() === 'bg' ? '\u00a0' : ' '}%`)),
+      h('span', h('b', coatName(c.id)), h('small', `${fmtDec(c.bp / 100, 2)}${lang() !== 'en' ? '\u00a0' : ' '}%`)),
       bar(c.bp / 4000, null, `pn-thin br-odd-bar br-odd-${c.id}`))),
     sp ? h('p.br-golden', svgIcon('star', 18), goldenLine(sp.goldenIn, sp.noun)) : null);
 }
